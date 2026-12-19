@@ -10,6 +10,7 @@ import numpy as np
 from sklearn import model_selection
 from sklearn import preprocessing
 from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
 from sklearn.metrics import jaccard_score
 from sklearn.metrics import classification_report, confusion_matrix
 from sklearn.metrics import fbeta_score
@@ -95,36 +96,71 @@ y = np.asanyarray(df["output"])
 x_train, x_test, y_train, y_test = model_selection.train_test_split(
     x, y, test_size=0.2, random_state=1)
 
-ss = preprocessing.StandardScaler()
-ss.fit(x_train)
+scaler = preprocessing.StandardScaler()
+scaler.fit(x_train)
 
-print("mean:", ss.mean_)
-print("std:", ss.scale_)
+print("mean:", scaler.mean_)
+print("std:", scaler.scale_)
 
-x_train = ss.transform(x_train)
-x_test = ss.transform(x_test)
+x_train_normalized = scaler.transform(x_train)
+x_test_normalized = scaler.transform(x_test)
 
-model = LogisticRegression(alpha=100, solver="lbfgs")
-model.fit(x_train, y_train)
-y_pred = model.predict(x_test)
-y_pred_prob = model.predict_proba(x_test)
+logistic_model = LogisticRegression(alpha=100, solver="lbfgs")
+logistic_model.fit(x_train_normalized, y_train)
+logistic_predictions = logistic_model.predict(x_test_normalized)
+logistic_predictions_prob = logistic_model.predict_proba(x_test_normalized)
 
 print("Actual: ", y_test[:10])
-print("Predicted: ", y_pred[:10])
-print("Predicted_Probability:\n", y_pred_prob[:10])
+print("Predicted: ", logistic_predictions[:10])
+print("Predicted_Probability:\n", logistic_predictions_prob[:10])
 
-jaccard_1 = jaccard_score(y_test, y_pred, pos_label=1)
-jaccard_0 = jaccard_score(y_test, y_pred, pos_label=0)
+jaccard_1 = jaccard_score(y_test, logistic_predictions, pos_label=1)
+jaccard_0 = jaccard_score(y_test, logistic_predictions, pos_label=0)
 
 print(f"Jaccard Score (Class 1): {jaccard_1:.4f}")
 print(f"Jaccard Score (Class 0): {jaccard_0:.4f}")
 
-cm = confusion_matrix(y_test, y_pred, labels=[1, 0])
+cm = confusion_matrix(y_test, logistic_predictions, labels=[1, 0])
 np.printoptions(precision=2)
 
 plot_confusion_matrix(cm, ['Heart Disease', 'Not Heart Disease'])
-print(classification_report(y_test, y_pred))
+print(classification_report(y_test, logistic_predictions))
 
-print("beta = 0.5: ", fbeta_score(y_test, y_pred, beta=0.5))
-print("beta = 2: ", fbeta_score(y_test, y_pred, beta=2))
-print("log_loss: ", log_loss(y_test, y_pred))
+print("beta = 0.5: ", fbeta_score(y_test, logistic_predictions, beta=0.5))
+print("beta = 2: ", fbeta_score(y_test, logistic_predictions, beta=2))
+print("log_loss: ", log_loss(y_test, logistic_predictions_prob))
+
+ax = df[df["output"] == 1][0:10].plot(kind="scatter", x="oldpeak", y="output", color="blue")
+df[df["output"] == 0][0:10].plot(kind="scatter", x="oldpeak", y="output", color="yellow", ax=ax)
+
+plt.title("Heart Disease Distribution by ST Depression")
+plt.xlabel("ST Depression (Oldpeak)")
+plt.ylabel("Heart Disease (0 = No, 1 = Yes)")
+plt.grid(
+    visible=False
+)
+
+plt.tight_layout()
+plt.show()
+
+svm_model = SVC(kernel="linear")
+svm_model.fit(x_train, y_train)
+svm_predictions = svm_model.predict(x_test)
+
+print("Actual: ", y_test[:10])
+print("Predicted: ", svm_predictions[:10])
+
+jaccard_1 = jaccard_score(y_test, svm_predictions, pos_label=1)
+jaccard_0 = jaccard_score(y_test, svm_predictions, pos_label=0)
+
+print(f"Jaccard Score (Class 1): {jaccard_1:.4f}")
+print(f"Jaccard Score (Class 0): {jaccard_0:.4f}")
+
+cm = confusion_matrix(y_test, svm_predictions, labels=[1, 0])
+np.printoptions(precision=2)
+
+plot_confusion_matrix(cm, classes=['Heart Disease', 'Not Heart Disease'])
+print(classification_report(y_test, svm_predictions))
+
+print("beta = 0.5: ", fbeta_score(y_test, svm_predictions, beta=0.5))
+print("beta = 2: ", fbeta_score(y_test, svm_predictions, beta=2))
