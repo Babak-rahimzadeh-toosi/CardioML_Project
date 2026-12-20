@@ -11,14 +11,22 @@ from sklearn import model_selection
 from sklearn import preprocessing
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import jaccard_score
 from sklearn.metrics import classification_report, confusion_matrix
 from sklearn.metrics import fbeta_score
 from sklearn.metrics import log_loss
+from sklearn.metrics import accuracy_score
 import itertools
+from io import StringIO
+from sklearn import tree
+import pydotplus
+import matplotlib.image as mpimg
 
 
-def plot_confusion_matrix(cm, classes, normalize=False, title="Confusion Matrix", cmap=plt.cm.Blues):
+def plot_confusion_matrix(cm, classes, normalize=False,
+                          title="Confusion Matrix", cmap=plt.cm.Blues):
     """
     Plot a confusion matrix.
 
@@ -164,3 +172,39 @@ print(classification_report(y_test, svm_predictions))
 
 print("beta = 0.5: ", fbeta_score(y_test, svm_predictions, beta=0.5))
 print("beta = 2: ", fbeta_score(y_test, svm_predictions, beta=2))
+
+ks = 10
+mean_acc = np.zeros(ks - 1)
+std_acc = np.zeros(ks - 1)
+
+for k in range(1, ks):
+    knn_model = KNeighborsClassifier(n_neighbors=k)
+    knn_model.fit(x_train_normalized, y_train)
+    knn_predictions = knn_model.predict(x_test_normalized)
+
+    mean_acc[k - 1] = accuracy_score(y_test, knn_predictions)
+    std_acc[k - 1] = np.std(knn_predictions == y_test) / np.sqrt(knn_predictions.shape[0])
+
+print("the best accuracy: ", mean_acc.max(), "with k=", mean_acc.argmax() + 1)
+
+plt.plot(range(1, ks), mean_acc, "-g")
+
+plt.fill_between(
+    range(1, ks),
+    mean_acc - 1 * std_acc,
+    mean_acc + 1 * std_acc,
+    alpha=0.1
+)
+
+plt.fill_between(
+    range(1, ks),
+    mean_acc - 3 * std_acc,
+    mean_acc + 3 * std_acc,
+    alpha=0.1
+)
+
+plt.legend(('Accuracy', "+/-1xstd", "+/-3xstd"))
+plt.xlabel("noumber of Neighbours(k)")
+plt.ylabel("Accuracy")
+plt.tight_layout()
+plt.show()
