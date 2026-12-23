@@ -208,3 +208,36 @@ plt.xlabel("noumber of Neighbours(k)")
 plt.ylabel("Accuracy")
 plt.tight_layout()
 plt.show()
+
+
+decision_tree_model = DecisionTreeClassifier(criterion="entropy", max_depth=4)
+decision_tree_model.fit(x_train, y_train)
+decision_tree_predictions = decision_tree_model.predict(x_test)
+
+print("Actual: ", y_test[:10])
+print("Predicted: ", decision_tree_predictions[:10])
+
+decision_tree_acc = accuracy_score(y_test, decision_tree_predictions)
+print(f"Decision Tree Accuracy: {decision_tree_acc:.4f}")
+
+dot_data = StringIO()
+filename = "Heart_Disease.png"
+
+out = tree.export_graphviz(
+    decision_tree_model,
+    feature_names=feature_names,
+    out_file=dot_data,
+    class_names=["Heart Disease", "Not Heart Disease"],
+    filled=True,
+    rounded=True,
+)
+
+graph = pydotplus.graph_from_dot_data(dot_data.getvalue())
+graph.write_png(filename)
+
+img = mpimg.imread(filename)
+
+plt.figure(figsize=(20, 12))
+plt.imshow(img)
+plt.axis("off")
+plt.show()
